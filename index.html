@@ -401,7 +401,10 @@
   .detail-metahead { min-width: 0; }
   .detail-metahead h2 { margin: 2px 0 6px; font-size: 1.35rem; line-height: 1.2; }
   .detail-author { color: var(--text-muted); font-size: 1rem; margin-bottom: 8px; }
-  .detail-stars .stars { font-size: 1.35rem; }
+  .detail-stars .stars { font-size: 1.6rem; }
+  .detail-track { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+  .detail-track .read-date-input { padding: 6px 8px !important; font-size: 0.9rem !important; }
+  .detail-track .read-date-input[hidden] { display: none; }
   .stars.readonly { cursor: default; }
   .detail-grid {
     display: flex; flex-wrap: wrap; gap: 8px 10px;
@@ -452,17 +455,17 @@
     .toolbar-actions .btn { flex: 0 0 auto; }
     /* Filtry Knihovny na 2 řádky (3 sloupce) */
     section[data-module="knihovna"] .toolbar-filters {
-      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 7px; /* v1.10: 2 sloupce, ať se texty neusekávají */
     }
     section[data-module="knihovna"] .toolbar-filters .filters-label { display: none; }
     section[data-module="knihovna"] .toolbar-filters .filter-chk { justify-content: center; padding: 8px 6px; }
-    section[data-module="knihovna"] .toolbar-filters select { width: 100%; min-width: 0; }
+    section[data-module="knihovna"] .toolbar-filters select { width: 100%; min-width: 0; text-overflow: ellipsis; }
     section[data-module="knihovna"] .toolbar-filters label:has(#fReadOnly) { order: 1; }
     section[data-module="knihovna"] .toolbar-filters label:has(#fCteckaOnly) { order: 2; }
-    section[data-module="knihovna"] .toolbar-filters #clearFilters { order: 3; width: 100%; padding: 8px 6px; }
-    section[data-module="knihovna"] .toolbar-filters #fSerie { order: 4; }
-    section[data-module="knihovna"] .toolbar-filters #fZanr { order: 5; }
-    section[data-module="knihovna"] .toolbar-filters #fTrack { order: 6; }
+    section[data-module="knihovna"] .toolbar-filters #fSerie { order: 3; }
+    section[data-module="knihovna"] .toolbar-filters #fZanr { order: 4; }
+    section[data-module="knihovna"] .toolbar-filters #fTrack { order: 5; }
+    section[data-module="knihovna"] .toolbar-filters #clearFilters { order: 6; width: 100%; padding: 8px 6px; }
     select, input[type="text"], input[type="date"], input[type="search"],
     input[type="password"], input[type="url"], input[type="number"], textarea { font-size: 1rem; padding: 9px 11px; }
     .btn { font-size: 0.95rem; padding: 10px 14px; }
@@ -646,6 +649,10 @@
     </div>
   </div>
   <div class="header-actions">
+    <a class="portal-link" href="https://kladivoun.github.io/portal" target="_blank" rel="noopener"
+       title="Kefův portál" aria-label="Otevřít Kefův portál">
+      <img src="Portal_skull_666.jpg" alt="Kefův portál">
+    </a>
     <button
       class="theme-toggle"
       id="themeToggle"
@@ -658,10 +665,6 @@
       <span class="theme-toggle-label" id="themeLabel">Auto</span>
       <span class="theme-toggle-hint" id="themeHint">(noc)</span>
     </button>
-    <a class="portal-link" href="https://kladivoun.github.io/portal" target="_blank" rel="noopener"
-       title="Kefův portál" aria-label="Otevřít Kefův portál">
-      <img src="Portal_skull_666.jpg" alt="Kefův portál">
-    </a>
   </div>
 </header>
 
@@ -686,7 +689,7 @@
       <select id="fSerie"><option value="">Všechny série</option></select>
       <select id="fZanr"><option value="">Všechny žánry</option></select>
       <select id="fTrack">
-        <option value="">Filtr čtenáře: vše</option>
+        <option value="">Čtenář: vše</option>
         <option value="ctecka">Ve čtečce</option>
         <option value="notctecka">Není ve čtečce</option>
         <option value="precteno">Přečteno</option>
@@ -778,7 +781,7 @@
 </main>
 
 <footer class="app-footer">
-  (c) 2026 KeCl v1.9
+  (c) 2026 KeCl v1.10
 </footer>
 
 <!-- ===== MODÁL: KNIHA ===== -->
@@ -829,6 +832,11 @@
         <div class="detail-author" id="dAuthor"></div>
         <div id="dStars" class="detail-stars"></div>
       </div>
+    </div>
+    <div class="detail-track" id="dTrack">
+      <label class="filter-chk"><input type="checkbox" id="dCtecka"> 📱 Ve čtečce</label>
+      <label class="filter-chk"><input type="checkbox" id="dPrecteno"> ✓ Přečteno</label>
+      <input type="date" id="dDatum" class="read-date-input" aria-label="Datum přečtení">
     </div>
     <div class="detail-grid" id="dGrid"></div>
     <label class="filter-chk detail-wish-row" id="dWishRow" style="display:none; margin-top:14px;">
@@ -921,14 +929,14 @@
 
 <script>
 /* ============================================================
-   ČTENÁŘ – (c) 2026 KeCl v1.7
+   ČTENÁŘ – (c) 2026 KeCl v1.10
    Single-file HTML app. Data v localStorage + volitelná
    synchronizace přes GitHub Gist (last-write-wins).
    ============================================================ */
 (function () {
   "use strict";
 
-  const APP_VERSION = "1.9";
+  const APP_VERSION = "1.10";
   const LS_DATA    = "ctenar-data";
   const LS_CFG     = "ctenar-gistcfg";
   const LS_UPDATED = "ctenar-updatedAt";
@@ -959,6 +967,11 @@
       .replace(/[^a-z0-9]+/g, "");
   }
   function bookKey(b) { return norm(b.autor) + "|" + norm(b.kniha); }
+  // dnešní datum v MÍSTNÍM čase (YYYY-MM-DD); toISOString by bral UTC a v noci vracel včerejšek
+  function todayLocal() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
   function uid() { return "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function deriveStav(eshop, pozn) {
     const e = String(eshop || "").trim();
@@ -1097,6 +1110,7 @@
     pushTimer = setTimeout(doPush, 1500);
   }
   async function doPush() {
+    clearTimeout(pushTimer); pushTimer = null;
     const cfg = getCfg();
     if (!cfg.enabled || !cfg.token || !cfg.gistId) { setSyncState("off"); return; }
     try {
@@ -1136,6 +1150,18 @@
       throw e;
     }
   }
+
+  // v1.10: stáhni novější data z cloudu; když jsou naopak lokální data novější
+  // (např. dřívější odeslání selhalo kvůli výpadku sítě), odešli je.
+  async function syncReconcile() {
+    const remote = await doPull({ force: false });
+    if (remote && localUpdatedAt() > (remote.updatedAt || 0)) await doPush();
+  }
+  function syncEnabled() { const c = getCfg(); return c.enabled && c.token && c.gistId; }
+  window.addEventListener("online", () => { if (syncEnabled()) syncReconcile().catch(() => {}); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && syncEnabled() && !pushTimer) syncReconcile().catch(() => {});
+  });
 
   // ---- CSV PARSER -------------------------------------------
   function parseCSV(text) {
@@ -1199,7 +1225,10 @@
         // aktualizuj katalogová pole, zachovej tracking, id, pocetStran
         ex.autor = rec.autor; ex.kniha = rec.kniha; ex.serie = rec.serie;
         ex.dil = rec.dil; ex.zanr = rec.zanr; ex.eshop = rec.eshop;
-        ex.poznamka = rec.poznamka; ex.stav = rec.stav;
+        // v1.10: prázdná poznámka v tabulce nepřepíše tu v aplikaci
+        if (rec.poznamka) ex.poznamka = rec.poznamka;
+        // v1.10: knihu označenou v aplikaci jako vlastněnou (např. „✓ Koupeno") import nevrátí do přání
+        if (ex.stav !== "vlastněno") ex.stav = rec.stav;
         updated++;
       } else {
         const nb = Object.assign({ id: uid(), pocetStran: "", rokVydani: "", coverUrl: "", tracking: {} }, rec);
@@ -1434,15 +1463,16 @@
     const zanryCnt = new Set(STATE.books.map((b) => b.zanr).filter(Boolean)).size;
     const serieCnt = new Set(STATE.books.map((b) => b.serie).filter(Boolean)).size;
 
-    let inReader = 0, read = 0, rated = 0, sumR = 0;
+    // v1.10: „Nepřečteno" a % se počítají jen z vlastněných knih (Knihovna), ne z přání
+    let inReader = 0, read = 0, readOwned = 0, rated = 0, sumR = 0;
     STATE.books.forEach((b) => {
       const t = (b.tracking && b.tracking[activeReader]) || {};
       if (t.veCtecce) inReader++;
-      if (t.precteno) read++;
+      if (t.precteno) { read++; if (b.stav === "vlastněno") readOwned++; }
       if (t.hodnoceni) { rated++; sumR += t.hodnoceni; }
     });
-    const unread = total - read;
-    const pct = total ? Math.round(read / total * 100) : 0;
+    const unread = owned - readOwned;
+    const pct = owned ? Math.round(readOwned / owned * 100) : 0;
     const avg = rated ? (sumR / rated).toFixed(1) : "—";
 
     // rozdělení podle žánru
@@ -1471,8 +1501,8 @@
 
     html += `<div class="stats-section"><h3>Čtenář: ${esc(activeReader)}</h3><div class="stat-cards">` +
       card(read, "Přečteno") +
-      card(unread, "Nepřečteno") +
-      card(pct + " %", "Přečteno z celku") +
+      card(unread, "Nepřečteno v knihovně") +
+      card(pct + " %", "Přečteno z knihovny") +
       card(inReader, "Ve čtečce") +
       card(avg, "Ø hodnocení") +
       card(rated, "Hodnocených") +
@@ -1506,7 +1536,7 @@
     const t = ensureTrack(b, activeReader);
     if (e.target.type === "checkbox") {
       t[k] = e.target.checked;
-      if (k === "precteno" && e.target.checked && !t.datum) t.datum = new Date().toISOString().slice(0, 10);
+      if (k === "precteno" && e.target.checked && !t.datum) t.datum = todayLocal();
       markChanged();
       if (k === "precteno") render(); else renderStats();
     } else if (k === "datum") {
@@ -1626,7 +1656,7 @@
     if (e.target.closest("[data-read]")) {
       const t = ensureTrack(b, activeReader);
       t.precteno = true;
-      if (!dateVal(t.datum)) t.datum = new Date().toISOString().slice(0, 10);
+      if (!dateVal(t.datum)) t.datum = todayLocal();
       t.chciPrecist = false; // splněno → zmizí z „Chci přečíst"
       markChanged(); render(); return;
     }
@@ -1682,9 +1712,7 @@
       : `<div class="cover-ph cover-preview">📖</div>`;
     $("#dTitle").textContent = b.kniha;
     $("#dAuthor").textContent = b.autor || "—";
-    $("#dStars").innerHTML = starHtml(t.hodnoceni || 0).replace('class="stars"', 'class="stars readonly"');
-    let precteno = "—";
-    if (t.precteno) precteno = fmtDate(t.datum) || "ano";
+    renderDetailTrack(b);
     $("#dGrid").innerHTML =
       gRow("Žánr", b.zanr) +
       gRow("Série", b.serie) +
@@ -1693,8 +1721,7 @@
       gRow("Počet stran", b.pocetStran) +
       gRow("eShop", b.eshop) +
       gRow("Stav", b.stav) +
-      gRow("Čtečka", t.veCtecce ? "ano" : "ne") +
-      gRow("Přečteno", precteno);
+      (t.datum && !/^\d{4}-/.test(t.datum) ? gRow("Přečteno", fmtDate(t.datum)) : "");
     $("#dReaderName").textContent = activeReader;
     $("#dNote").value = t.poznamka || "";
     // „Chci přečíst" – ruční příznak jen pro vlastněné knihy
@@ -1707,6 +1734,43 @@
     }
     openModal("#detailModal");
   }
+  // v1.10: hodnocení / čtečka / přečteno přímo v detailu (hlavně pro mobil)
+  function renderDetailTrack(b) {
+    const t = (b.tracking && b.tracking[activeReader]) || {};
+    $("#dStars").innerHTML = starHtml(t.hodnoceni || 0);
+    $("#dCtecka").checked = !!t.veCtecce;
+    $("#dPrecteno").checked = !!t.precteno;
+    $("#dDatum").value = dateVal(t.datum);
+    $("#dDatum").hidden = !t.precteno;
+  }
+  function detailBook() { return STATE.books.find((x) => x.id === detailBookId); }
+  $("#dStars").addEventListener("click", (e) => {
+    const star = e.target.closest("[data-star]"); if (!star) return;
+    const b = detailBook(); if (!b) return;
+    const t = ensureTrack(b, activeReader);
+    const v = parseInt(star.dataset.star, 10);
+    t.hodnoceni = (t.hodnoceni === v) ? 0 : v;
+    markChanged(); render(); renderDetailTrack(b);
+  });
+  $("#dCtecka").addEventListener("change", (e) => {
+    const b = detailBook(); if (!b) return;
+    ensureTrack(b, activeReader).veCtecce = e.target.checked;
+    markChanged(); render();
+  });
+  $("#dPrecteno").addEventListener("change", (e) => {
+    const b = detailBook(); if (!b) return;
+    const t = ensureTrack(b, activeReader);
+    t.precteno = e.target.checked;
+    if (t.precteno && !t.datum) t.datum = todayLocal();
+    if (t.precteno) t.chciPrecist = false;
+    markChanged(); render(); renderDetailTrack(b);
+    if ($("#dWishRow").style.display !== "none") $("#dChciPrecist").checked = !!t.chciPrecist;
+  });
+  $("#dDatum").addEventListener("change", (e) => {
+    const b = detailBook(); if (!b) return;
+    ensureTrack(b, activeReader).datum = e.target.value;
+    markChanged(); render();
+  });
   $("#dChciPrecist").addEventListener("change", (e) => {
     const b = STATE.books.find((x) => x.id === detailBookId); if (!b) return;
     ensureTrack(b, activeReader).chciPrecist = e.target.checked;
@@ -1836,7 +1900,7 @@
   // ---- ZÁLOHA: EXPORT / IMPORT JSON -------------------------
   async function exportJSON() {
     const data = JSON.stringify(buildPayload(), null, 2);
-    const fname = "ctenar-" + new Date().toISOString().slice(0, 10) + ".json";
+    const fname = "ctenar-" + todayLocal() + ".json";
     // Chrome/Edge: nativní save dialog (uživatel může zacílit do složky JSON/)
     if (window.showSaveFilePicker) {
       try {
@@ -2008,10 +2072,22 @@
 
   // ---- MODÁL HELPERY ----------------------------------------
   function openModal(sel) { $(sel).classList.add("open"); }
-  function closeModal(sel) { $(sel).classList.remove("open"); }
-  $$(".modal-overlay").forEach((ov) => ov.addEventListener("click", (e) => { if (e.target === ov) ov.classList.remove("open"); }));
-  $$(".modal-x").forEach((x) => x.addEventListener("click", () => { const ov = x.closest(".modal-overlay"); if (ov) ov.classList.remove("open"); }));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $$(".modal-overlay.open").forEach((m) => m.classList.remove("open")); });
+  function closeModal(sel) {
+    const el = typeof sel === "string" ? $(sel) : sel;
+    if (!el) return;
+    if (el.id === "detailModal" && el.classList.contains("open")) flushDetailNote(); // v1.10: poznámka se neztratí
+    el.classList.remove("open");
+  }
+  // v1.10: uloží rozepsanou poznámku čtenáře při jakémkoli zavření detailu
+  function flushDetailNote() {
+    const b = STATE.books.find((x) => x.id === detailBookId); if (!b) return;
+    const v = $("#dNote").value.trim();
+    const t = (b.tracking && b.tracking[activeReader]) || {};
+    if ((t.poznamka || "") !== v) { ensureTrack(b, activeReader).poznamka = v; markChanged(); render(); }
+  }
+  $$(".modal-overlay").forEach((ov) => ov.addEventListener("click", (e) => { if (e.target === ov) closeModal(ov); }));
+  $$(".modal-x").forEach((x) => x.addEventListener("click", () => { const ov = x.closest(".modal-overlay"); if (ov) closeModal(ov); }));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $$(".modal-overlay.open").forEach((m) => closeModal(m)); });
 
   // ---- START ------------------------------------------------
   function init() {
@@ -2027,7 +2103,7 @@
     const cfg = getCfg();
     if (cfg.enabled && cfg.token && cfg.gistId) {
       setSyncState("syncing", "Stahuji…");
-      doPull({ force: false }).catch(() => {});
+      syncReconcile().catch(() => {});
     } else {
       setSyncState("off", "Synchronizace vypnuta (klikni pro nastavení)");
     }
